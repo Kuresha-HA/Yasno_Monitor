@@ -23,7 +23,7 @@ from .models import ScheduleSnapshot
 class YasnoMonitorBinarySensorDescription(BinarySensorEntityDescription):
     """Describe a Yasno Monitor binary sensor."""
 
-    is_on_fn: Callable[[ScheduleSnapshot], bool]
+    is_on_fn: Callable[[ScheduleSnapshot], bool | None]
 
 
 BINARY_SENSORS: tuple[YasnoMonitorBinarySensorDescription, ...] = (

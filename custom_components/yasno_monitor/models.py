@@ -63,7 +63,7 @@ class ScheduleSnapshot:
 
     group: str
     electricity_state: str
-    power_scheduled: bool
+    power_scheduled: bool | None
     emergency_outages: bool
     status_today: str
     status_tomorrow: str

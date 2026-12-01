@@ -197,7 +197,7 @@ def compute_snapshot(
         return ScheduleSnapshot(
             group=group,
             electricity_state=STATE_ELECTRICITY_UNKNOWN,
-            power_scheduled=True,
+            power_scheduled=None,
             emergency_outages=False,
             status_today=STATE_STATUS_UNKNOWN,
             status_tomorrow=STATE_STATUS_UNKNOWN,
@@ -296,9 +296,10 @@ def compute_snapshot(
                 next_connectivity = ev.end
 
     # Electricity & binary power status
+    has_slots = bool(_parse_slots((today_slot_block or {}).get("slots")))
     if is_emergency:
         electricity_state = STATE_ELECTRICITY_EMERGENCY
-        power_scheduled = current_planned is None
+        power_scheduled: bool | None = (current_planned is None) if has_slots else None
     elif current_planned is not None:
         electricity_state = STATE_ELECTRICITY_OUTAGE
         power_scheduled = False
@@ -310,7 +311,7 @@ def compute_snapshot(
         power_scheduled = True
     else:
         electricity_state = STATE_ELECTRICITY_UNKNOWN
-        power_scheduled = True
+        power_scheduled = None
 
     minutes_to_outage = (
         max(0, int((next_outage - now_ua).total_seconds() // 60))
