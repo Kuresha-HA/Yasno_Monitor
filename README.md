@@ -34,6 +34,12 @@
 > [!NOTE]
 > Installation steps & documentation are rendered right inside HACS (`render_readme: true`).
 
+### One-Click Install
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Kuresha-HA&repository=Yasno_Monitor&category=integration)
+
+### Manual Installation
+
 1. Open **HACS → Integrations → ⋮ (top right menu) → Custom repositories**.
 2. Paste the repository URL:
    ```text
@@ -46,6 +52,8 @@
 ---
 
 ## Configuration & Options
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=yasno_monitor)
 
 - **Address Mode (Recommended):**
   Select **Region → Provider (DSO) → Settlement (when required, e.g. Dnipro region) → Search & pick Street → Search & pick House**.

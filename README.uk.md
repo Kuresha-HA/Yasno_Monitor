@@ -31,6 +31,12 @@
 
 ## Встановлення через HACS
 
+### Встановлення в 1 клік
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Kuresha-HA&repository=Yasno_Monitor&category=integration)
+
+### Ручне встановлення
+
 1. Відкрийте **HACS → Інтеграції → ⋮ (меню у правому верхньому куті) → Користувацькі репозиторії (Custom repositories)**.
 2. Вставте посилання:
    ```text
@@ -43,6 +49,8 @@
 ---
 
 ## Налаштування та параметри
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=yasno_monitor)
 
 - **Режим «За адресою» (рекомендовано):**
   Оберіть **Регіон → Оператора (ОСР) → Населений пункт (для регіонів із містами, напр. Дніпро) → Пошук і вибір вулиці → Пошук і вибір будинку**.
