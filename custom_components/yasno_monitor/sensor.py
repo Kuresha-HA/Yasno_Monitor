@@ -121,6 +121,12 @@ def _connection_attrs(
     snap: ScheduleSnapshot | None,
 ) -> dict[str, Any]:
     return {
+        "poll_count": coordinator.poll_count,
+        "scan_interval_minutes": (
+            int(coordinator.update_interval.total_seconds() // 60)
+            if coordinator.update_interval
+            else None
+        ),
         "consecutive_failures": coordinator.consecutive_failures,
         "last_error": coordinator.last_error,
         "last_success": (

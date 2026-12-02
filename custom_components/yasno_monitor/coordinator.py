@@ -87,6 +87,7 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
         self.last_address_check: datetime | None = None
         self.previous_group: str | None = None
         self.address_auto_heals: int = 0
+        self.poll_count: int = 0
 
         # Local boundary timer & in-place reload guard
         self._unsub_tick: CALLBACK_TYPE | None = None
@@ -297,9 +298,10 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
 
     @callback
     def _handle_local_tick(self, _now: datetime) -> None:
-        """Refresh time-sensitive sensors locally and re-arm the minute timer."""
+        """Refresh time-sensitive sensors locally WITHOUT resetting update_interval."""
         if self._planned_raw is not None:
-            self.async_set_updated_data(self._build_snapshot(dt_util.utcnow()))
+            self.data = self._build_snapshot(dt_util.utcnow())
+            self.async_update_listeners()
         self._schedule_next_tick()
 
     async def _async_update_data(self) -> ScheduleSnapshot:
@@ -338,6 +340,7 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
             self.consecutive_failures = 0
             self.last_error = None
             self.last_success = now_utc
+            self.poll_count += 1
 
         except YasnoApiError as err:
             self.consecutive_failures += 1

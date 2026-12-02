@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
+import math
 from typing import Any
 
 from .const import (
@@ -235,7 +236,20 @@ def compute_snapshot(
             not _parse_slots((today_raw or {}).get("slots"))
             and isinstance(last_good_group_data, dict)
         ):
-            slot_source_data = last_good_group_data
+            cached_today = last_good_group_data.get("today")
+            cached_date_str = (
+                cached_today.get("date") if isinstance(cached_today, dict) else None
+            )
+            try:
+                cached_is_today = (
+                    cached_date_str is not None
+                    and datetime.fromisoformat(str(cached_date_str)).date()
+                    == now_ua.date()
+                )
+            except ValueError:
+                cached_is_today = False
+            if cached_is_today:
+                slot_source_data = last_good_group_data
 
     today_slot_block = (
         slot_source_data.get("today")
@@ -314,12 +328,12 @@ def compute_snapshot(
         power_scheduled = None
 
     minutes_to_outage = (
-        max(0, int((next_outage - now_ua).total_seconds() // 60))
+        max(0, math.ceil((next_outage - now_ua).total_seconds() / 60.0))
         if next_outage is not None
         else None
     )
     minutes_to_connectivity = (
-        max(0, int((next_connectivity - now_ua).total_seconds() // 60))
+        max(0, math.ceil((next_connectivity - now_ua).total_seconds() / 60.0))
         if next_connectivity is not None
         else None
     )
