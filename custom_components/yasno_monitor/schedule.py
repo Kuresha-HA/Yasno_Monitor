@@ -10,7 +10,6 @@ from .const import (
     API_STATUS_EMERGENCY_SHUTDOWNS,
     API_TO_DAY_STATUS,
     EVENT_DEFINITE,
-    EVENT_NOT_PLANNED,
     STATE_ELECTRICITY_EMERGENCY,
     STATE_ELECTRICITY_NO_OUTAGES,
     STATE_ELECTRICITY_NORMAL,
@@ -23,6 +22,7 @@ from .const import (
     STATE_STATUS_WAITING_FOR_SCHEDULE,
     UA_TZ,
 )
+from .i18n import tr
 from .models import OutageEvent, OutageSlot, OutageSource, ScheduleSnapshot
 
 
@@ -109,10 +109,11 @@ def _merge_adjacent_events(events: list[OutageEvent]) -> list[OutageEvent]:
 def _build_day_summary(
     day_data: dict[str, Any] | None,
     day_status: str,
+    lang: str = "en",
 ) -> tuple[str, list[str], float | None, list[str]]:
     """Build readable schedule string, slot strings, outage hours and 48-slot array."""
     if day_status == STATE_STATUS_WAITING_FOR_SCHEDULE or not isinstance(day_data, dict):
-        return "Очікуємо графік", [], None, []
+        return tr(lang, "waiting_for_schedule"), [], None, []
 
     slots = _parse_slots(day_data.get("slots"))
     definite = [s for s in slots if s.slot_type == EVENT_DEFINITE]
@@ -121,14 +122,14 @@ def _build_day_summary(
     half_hours = _slots_to_half_hours(slots)
 
     if day_status == STATE_STATUS_EMERGENCY_SHUTDOWNS and not definite:
-        return "Екстрені відключення", [], None, []
+        return tr(lang, "emergency_shutdowns"), [], None, []
     if day_status == STATE_STATUS_NO_OUTAGES or not definite:
-        return "Без відключень", [], 0.0, half_hours or (["on"] * 48)
+        return tr(lang, "no_outages"), [], 0.0, half_hours or (["on"] * 48)
 
     text = ", ".join(formatted)
     if day_status == STATE_STATUS_EMERGENCY_SHUTDOWNS:
         text = f"⚠️ {text}"
-    return text, formatted, total_hours, half_hours
+    return text[:255], formatted, total_hours, half_hours
 
 
 def extract_probable_events(
@@ -190,11 +191,13 @@ def compute_snapshot(
     provider_id: int,
     preserve_schedule_on_emergency: bool,
     now_dt: datetime,
+    lang: str = "en",
 ) -> ScheduleSnapshot:
     """Compute a complete, consistent ScheduleSnapshot at a given UTC/local instant."""
     now_ua = to_ua_time(now_dt)
 
     if not isinstance(group_data, dict):
+        no_data_text = tr(lang, "no_data")
         return ScheduleSnapshot(
             group=group,
             electricity_state=STATE_ELECTRICITY_UNKNOWN,
@@ -202,8 +205,8 @@ def compute_snapshot(
             emergency_outages=False,
             status_today=STATE_STATUS_UNKNOWN,
             status_tomorrow=STATE_STATUS_UNKNOWN,
-            schedule_today_text="Немає даних",
-            schedule_tomorrow_text="Немає даних",
+            schedule_today_text=no_data_text,
+            schedule_tomorrow_text=no_data_text,
             total_outage_today_hours=None,
             total_outage_tomorrow_hours=None,
         )
@@ -263,12 +266,14 @@ def compute_snapshot(
     )
 
     today_text, today_fmt, today_hours, today_48 = _build_day_summary(
-        today_slot_block if is_emergency and today_slot_block else today_raw,
+        today_slot_block if is_emergency else today_raw,
         status_today,
+        lang,
     )
     tomorrow_text, tomorrow_fmt, tomorrow_hours, tomorrow_48 = _build_day_summary(
-        tomorrow_slot_block if is_emergency and tomorrow_slot_block else tomorrow_raw,
+        tomorrow_slot_block if is_emergency else tomorrow_raw,
         status_tomorrow,
+        lang,
     )
 
     # Extract Definite outage events across today & tomorrow and merge across midnight

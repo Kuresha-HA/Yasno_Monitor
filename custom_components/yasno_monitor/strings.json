@@ -38,7 +38,7 @@
       },
       "street_search": {
         "title": "Search Street",
-        "description": "Enter part of your street name (e.g. Григоренка).",
+        "description": "Enter part of your street name in Ukrainian (e.g. Григоренка).",
         "data": {
           "street_query": "Street name"
         }
@@ -94,6 +94,14 @@
       "reconfigure_successful": "Configuration updated cleanly without breaking entity IDs."
     }
   },
+  "selector": {
+    "mode": {
+      "options": {
+        "address": "By address (recommended — auto-heals IDs and queue)",
+        "group": "By queue number (e.g. 46.1)"
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {
@@ -110,9 +118,9 @@
   "entity": {
     "sensor": {
       "electricity": {
-        "name": "Electricity",
+        "name": "Scheduled electricity state",
         "state": {
-          "normal": "Grid ON (Scheduled)",
+          "normal": "Power ON (Scheduled)",
           "outage": "Outage (Scheduled)",
           "emergency": "Emergency shutdowns",
           "no_outages": "No outages",
@@ -120,25 +128,25 @@
         }
       },
       "group": {
-        "name": "Queue"
+        "name": "Power queue"
       },
       "next_planned_outage": {
         "name": "Next planned outage"
       },
       "next_connectivity": {
-        "name": "Next connectivity"
+        "name": "Expected restoration"
       },
       "next_probable_outage": {
-        "name": "Next probable outage"
+        "name": "Next probable outage (grey zone)"
       },
       "minutes_to_outage": {
         "name": "Minutes to outage"
       },
       "minutes_to_connectivity": {
-        "name": "Minutes to connectivity"
+        "name": "Minutes to restoration"
       },
       "status_today": {
-        "name": "Status today",
+        "name": "Schedule status today",
         "state": {
           "schedule_applies": "Schedule applies",
           "no_outages": "No outages",
@@ -148,7 +156,7 @@
         }
       },
       "status_tomorrow": {
-        "name": "Status tomorrow",
+        "name": "Schedule status tomorrow",
         "state": {
           "schedule_applies": "Schedule applies",
           "no_outages": "No outages",
@@ -158,22 +166,22 @@
         }
       },
       "schedule_today": {
-        "name": "Schedule today"
+        "name": "Outage schedule today"
       },
       "schedule_tomorrow": {
-        "name": "Schedule tomorrow"
+        "name": "Outage schedule tomorrow"
       },
       "total_outage_today": {
-        "name": "Total outage today"
+        "name": "Outage duration today"
       },
       "total_outage_tomorrow": {
-        "name": "Total outage tomorrow"
+        "name": "Outage duration tomorrow"
       },
       "schedule_updated_on": {
-        "name": "Schedule updated on"
+        "name": "Last schedule update"
       },
       "connection": {
-        "name": "API connection",
+        "name": "Yasno API connection",
         "state": {
           "ok": "OK",
           "degraded": "Degraded (using cache)",
@@ -183,7 +191,7 @@
     },
     "binary_sensor": {
       "power_scheduled": {
-        "name": "Power scheduled"
+        "name": "Scheduled power available"
       },
       "emergency_outages": {
         "name": "Emergency outages"
@@ -191,15 +199,15 @@
     },
     "calendar": {
       "planned_outages": {
-        "name": "Planned outages"
+        "name": "Planned outages calendar"
       },
       "probable_outages": {
-        "name": "Probable outages"
+        "name": "Probable outages calendar (grey zone)"
       }
     },
     "button": {
       "refresh_schedule": {
-        "name": "Refresh schedule"
+        "name": "Refresh schedule now"
       },
       "recheck_address": {
         "name": "Recheck address & queue"

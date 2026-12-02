@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 from . import YasnoMonitorConfigEntry
 from .coordinator import YasnoMonitorCoordinator
 from .entity import YasnoMonitorEntity
+from .i18n import tr
 from .models import OutageEvent
 
 
@@ -61,8 +62,12 @@ class YasnoPlannedCalendar(YasnoMonitorEntity, CalendarEntity):
             return None
         return _to_calendar_event(
             target,
-            f"Відключення світла (Черга {data.group})",
-            f"Планове відключення • {self.coordinator.formatted_address}",
+            tr(self.coordinator.lang, "cal_planned_summary", group=data.group),
+            tr(
+                self.coordinator.lang,
+                "cal_planned_desc",
+                address=self.coordinator.formatted_address,
+            ),
         )
 
     async def async_get_events(
@@ -72,14 +77,15 @@ class YasnoPlannedCalendar(YasnoMonitorEntity, CalendarEntity):
         end_date: datetime,
     ) -> list[CalendarEvent]:
         events = self.coordinator.get_planned_events_between(start_date, end_date)
-        return [
-            _to_calendar_event(
-                ev,
-                f"Відключення світла (Черга {self.coordinator.group})",
-                f"Планове відключення • {self.coordinator.formatted_address}",
-            )
-            for ev in events
-        ]
+        summary = tr(
+            self.coordinator.lang, "cal_planned_summary", group=self.coordinator.group
+        )
+        desc = tr(
+            self.coordinator.lang,
+            "cal_planned_desc",
+            address=self.coordinator.formatted_address,
+        )
+        return [_to_calendar_event(ev, summary, desc) for ev in events]
 
 
 class YasnoProbableCalendar(YasnoMonitorEntity, CalendarEntity):
@@ -104,8 +110,12 @@ class YasnoProbableCalendar(YasnoMonitorEntity, CalendarEntity):
             return None
         return _to_calendar_event(
             target,
-            f"Можливе відключення (Черга {data.group})",
-            f"Можливе відключення за тижневим графіком • {self.coordinator.formatted_address}",
+            tr(self.coordinator.lang, "cal_probable_summary", group=data.group),
+            tr(
+                self.coordinator.lang,
+                "cal_probable_desc",
+                address=self.coordinator.formatted_address,
+            ),
         )
 
     async def async_get_events(
@@ -115,11 +125,12 @@ class YasnoProbableCalendar(YasnoMonitorEntity, CalendarEntity):
         end_date: datetime,
     ) -> list[CalendarEvent]:
         events = self.coordinator.get_probable_events_between(start_date, end_date)
-        return [
-            _to_calendar_event(
-                ev,
-                f"Можливе відключення (Черга {self.coordinator.group})",
-                f"Можливе відключення за тижневим графіком • {self.coordinator.formatted_address}",
-            )
-            for ev in events
-        ]
+        summary = tr(
+            self.coordinator.lang, "cal_probable_summary", group=self.coordinator.group
+        )
+        desc = tr(
+            self.coordinator.lang,
+            "cal_probable_desc",
+            address=self.coordinator.formatted_address,
+        )
+        return [_to_calendar_event(ev, summary, desc) for ev in events]

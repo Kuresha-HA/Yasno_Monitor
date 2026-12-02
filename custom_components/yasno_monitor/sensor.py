@@ -38,6 +38,7 @@ from .const import (
 )
 from .coordinator import YasnoMonitorCoordinator
 from .entity import YasnoMonitorEntity
+from .i18n import tr
 from .models import ScheduleSnapshot
 
 
@@ -236,14 +237,14 @@ SENSORS: tuple[YasnoMonitorSensorDescription, ...] = (
         key="schedule_today",
         translation_key="schedule_today",
         icon="mdi:clock-outline",
-        value_fn=lambda c, s: s.schedule_today_text if s else "Немає даних",
+        value_fn=lambda c, s: s.schedule_today_text if s else tr(c.lang, "no_data"),
         attrs_fn=_schedule_today_attrs,
     ),
     YasnoMonitorSensorDescription(
         key="schedule_tomorrow",
         translation_key="schedule_tomorrow",
         icon="mdi:clock-time-four-outline",
-        value_fn=lambda c, s: s.schedule_tomorrow_text if s else "Немає даних",
+        value_fn=lambda c, s: s.schedule_tomorrow_text if s else tr(c.lang, "no_data"),
         attrs_fn=_schedule_tomorrow_attrs,
     ),
     YasnoMonitorSensorDescription(

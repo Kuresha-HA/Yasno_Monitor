@@ -123,6 +123,19 @@ class YasnoMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
             if region is None:
                 errors["base"] = "unknown"
             else:
+                if self._data.get(CONF_REGION_ID) != region_id:
+                    for stale_key in (
+                        CONF_PROVIDER_ID,
+                        CONF_PROVIDER_NAME,
+                        CONF_CITY_ID,
+                        CONF_CITY_NAME,
+                        CONF_STREET_ID,
+                        CONF_STREET_NAME,
+                        CONF_HOUSE_ID,
+                        CONF_HOUSE_NAME,
+                        CONF_GROUP,
+                    ):
+                        self._data.pop(stale_key, None)
                 self._data[CONF_REGION_ID] = region_id
                 self._data[CONF_REGION_NAME] = str(region["value"])
                 self._data[CONF_HAS_CITIES] = bool(region.get("hasCities", False))
@@ -166,6 +179,17 @@ class YasnoMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
             provider_id = int(user_input[CONF_PROVIDER_ID])
             dso = next((d for d in dsos if int(d["id"]) == provider_id), None)
             if dso is not None:
+                if self._data.get(CONF_PROVIDER_ID) != provider_id:
+                    for stale_key in (
+                        CONF_CITY_ID,
+                        CONF_CITY_NAME,
+                        CONF_STREET_ID,
+                        CONF_STREET_NAME,
+                        CONF_HOUSE_ID,
+                        CONF_HOUSE_NAME,
+                        CONF_GROUP,
+                    ):
+                        self._data.pop(stale_key, None)
                 self._data[CONF_PROVIDER_ID] = provider_id
                 self._data[CONF_PROVIDER_NAME] = str(dso["name"])
                 return await self.async_step_mode()
@@ -205,18 +229,15 @@ class YasnoMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self.async_step_group()
 
         default_mode = str(self._data.get(CONF_MODE, MODE_ADDRESS))
-        options = [
-            SelectOptionDict(value=MODE_ADDRESS, label="За адресою (рекомендовано — автооновлення черги)"),
-            SelectOptionDict(value=MODE_GROUP, label="За номером черги (напр. 46.1)"),
-        ]
         return self.async_show_form(
             step_id="mode",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_MODE, default=default_mode): SelectSelector(
                         SelectSelectorConfig(
-                            options=options,
+                            options=[MODE_ADDRESS, MODE_GROUP],
                             mode=SelectSelectorMode.LIST,
+                            translation_key="mode",
                         )
                     )
                 }
@@ -376,6 +397,14 @@ class YasnoMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
                 if not self._houses:
                     errors["base"] = "house_not_found"
                 else:
+                    q_cf = query.casefold()
+                    self._houses.sort(
+                        key=lambda h: (
+                            str(h.get("value", "")).strip().casefold() != q_cf,
+                            len(str(h.get("value", ""))),
+                            str(h.get("value", "")),
+                        )
+                    )
                     return await self.async_step_house_select()
 
         default_house = str(self._data.get(CONF_HOUSE_NAME, ""))

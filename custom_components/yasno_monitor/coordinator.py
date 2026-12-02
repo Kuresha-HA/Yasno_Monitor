@@ -45,8 +45,9 @@ from .const import (
     STATE_CONNECTION_OK,
     UA_TZ,
 )
+from .i18n import resolve_lang, tr
 from .models import OutageEvent, ScheduleSnapshot, YasnoApiError
-from .schedule import compute_snapshot, extract_probable_events
+from .schedule import compute_snapshot, extract_probable_events, to_ua_time
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -125,11 +126,16 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
         return str(self.config_entry.data.get(CONF_GROUP, ""))
 
     @property
+    def lang(self) -> str:
+        """Resolved HA UI language ('ru', 'uk', or 'en')."""
+        return resolve_lang(self.hass.config.language)
+
+    @property
     def formatted_address(self) -> str:
         """Human-readable address or group string."""
         data = self.config_entry.data
         if self.mode != MODE_ADDRESS:
-            return f"Група {self.group}"
+            return tr(self.lang, "group_label", group=self.group)
         parts = [
             data.get(CONF_REGION_NAME),
             data.get(CONF_CITY_NAME),
@@ -248,13 +254,14 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
                 if self.notify_group_change:
                     persistent_notification.async_create(
                         self.hass,
-                        (
-                            f"Для адреси **{self.formatted_address}** "
-                            f"чергу відключень автоматично оновлено: "
-                            f"**{old_group}** ➡️ **{resolved.group}**.\n\n"
-                            "Всі сутності та автоматизації продовжують працювати без змін."
+                        tr(
+                            self.lang,
+                            "notify_group_body",
+                            address=self.formatted_address,
+                            old_group=old_group,
+                            new_group=resolved.group,
                         ),
-                        title="Yasno Monitor: змінилась черга",
+                        title=tr(self.lang, "notify_group_title"),
                         notification_id=f"{DOMAIN}_group_{self.config_entry.entry_id}",
                     )
 
@@ -275,6 +282,7 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
             provider_id=self.provider_id,
             preserve_schedule_on_emergency=self.preserve_schedule_on_emergency,
             now_dt=ref_now,
+            lang=self.lang,
         )
 
     @callback
@@ -308,7 +316,16 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
         """Poll Yasno API with address self-healing and anti-flicker cache fallback."""
         now_utc = dt_util.utcnow()
         try:
-            await self._maybe_resolve_address(now_utc)
+            try:
+                await self._maybe_resolve_address(now_utc)
+            except YasnoApiError as addr_err:
+                if not self.group:
+                    raise
+                _LOGGER.warning(
+                    "Yasno address recheck failed (keeping group %s): %s",
+                    self.group,
+                    addr_err,
+                )
             planned = await self.api.fetch_planned_outages(
                 self.region_id,
                 self.provider_id,
@@ -372,10 +389,12 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
         """Return planned outage events intersecting [start_dt, end_dt]."""
         if self.data is None:
             return []
+        start_ua = to_ua_time(start_dt)
+        end_ua = to_ua_time(end_dt)
         return [
             ev
             for ev in self.data.planned_events
-            if ev.end > start_dt and ev.start < end_dt
+            if ev.end > start_ua and ev.start < end_ua
         ]
 
     def get_probable_events_between(
