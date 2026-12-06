@@ -29,9 +29,9 @@ def build_schedule_image_meta(
     snap = coordinator.data
     now_ua = to_ua_time(dt_util.utcnow())
     is_today = day != DAY_TOMORROW
-    day_date = now_ua.date() if is_today else (now_ua.date() + timedelta(days=1))
 
     if snap is None:
+        day_date = now_ua.date() if is_today else (now_ua.date() + timedelta(days=1))
         return {
             "day": DAY_TODAY if is_today else DAY_TOMORROW,
             "day_date": day_date,
@@ -49,6 +49,12 @@ def build_schedule_image_meta(
             "updated_text": None,
             "schedule_signature": f"{day_date.isoformat()}|unknown|0|",
         }
+
+    day_date = (
+        (snap.today_date or now_ua.date())
+        if is_today
+        else (snap.tomorrow_date or (now_ua.date() + timedelta(days=1)))
+    )
 
     if is_today:
         status = snap.status_today

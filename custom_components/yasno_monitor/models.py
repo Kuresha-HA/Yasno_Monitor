@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 
@@ -81,6 +81,8 @@ class ScheduleSnapshot:
     minutes_to_outage: int | None = None
     minutes_to_connectivity: int | None = None
     schedule_updated_on: datetime | None = None
+    today_date: date | None = None
+    tomorrow_date: date | None = None
     current_planned_event: OutageEvent | None = None
     current_probable_event: OutageEvent | None = None
     planned_events: list[OutageEvent] = field(default_factory=list)

@@ -8,6 +8,7 @@ from typing import Any
 
 from .const import (
     API_STATUS_EMERGENCY_SHUTDOWNS,
+    API_STATUS_WAITING_FOR_SCHEDULE,
     API_TO_DAY_STATUS,
     EVENT_DEFINITE,
     EVENT_NOT_PLANNED,
@@ -32,6 +33,19 @@ def to_ua_time(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=UA_TZ)
     return value.astimezone(UA_TZ)
+
+
+def _extract_block_date(block: dict[str, Any] | None) -> date | None:
+    """Parse ISO date from a Yasno API day block."""
+    if not isinstance(block, dict):
+        return None
+    raw_date = block.get("date")
+    if not raw_date:
+        return None
+    try:
+        return datetime.fromisoformat(str(raw_date)).date()
+    except ValueError:
+        return None
 
 
 def minutes_to_dt(minutes: int, target_date: date) -> datetime:
@@ -237,6 +251,7 @@ def compute_snapshot(
 
     if not isinstance(group_data, dict):
         no_data_text = tr(lang, "no_data")
+        local_today = now_ua.date()
         return ScheduleSnapshot(
             group=group,
             electricity_state=STATE_ELECTRICITY_UNKNOWN,
@@ -248,12 +263,48 @@ def compute_snapshot(
             schedule_tomorrow_text=no_data_text,
             total_outage_today_hours=None,
             total_outage_tomorrow_hours=None,
+            today_date=local_today,
+            tomorrow_date=local_today + timedelta(days=1),
         )
+
+    local_today = now_ua.date()
+    local_tomorrow = local_today + timedelta(days=1)
 
     today_raw = group_data.get("today") if isinstance(group_data.get("today"), dict) else None
     tomorrow_raw = (
         group_data.get("tomorrow") if isinstance(group_data.get("tomorrow"), dict) else None
     )
+
+    api_today_date = _extract_block_date(today_raw)
+    api_tomorrow_date = _extract_block_date(tomorrow_raw)
+
+    if api_today_date is not None and api_today_date < local_today:
+        if api_tomorrow_date == local_today:
+            today_raw = tomorrow_raw
+            api_today_date = api_tomorrow_date
+            tomorrow_raw = {
+                "status": API_STATUS_WAITING_FOR_SCHEDULE,
+                "date": local_tomorrow.isoformat(),
+                "slots": [],
+            }
+            api_tomorrow_date = local_tomorrow
+        else:
+            today_raw = {
+                "status": API_STATUS_WAITING_FOR_SCHEDULE,
+                "date": local_today.isoformat(),
+                "slots": [],
+            }
+            api_today_date = local_today
+            tomorrow_raw = {
+                "status": API_STATUS_WAITING_FOR_SCHEDULE,
+                "date": local_tomorrow.isoformat(),
+                "slots": [],
+            }
+            api_tomorrow_date = local_tomorrow
+
+    resolved_today_date = api_today_date or local_today
+    resolved_tomorrow_date = api_tomorrow_date or (resolved_today_date + timedelta(days=1))
+    effective_group_data = {**group_data, "today": today_raw, "tomorrow": tomorrow_raw}
 
     raw_today_status = (today_raw or {}).get("status")
     raw_tomorrow_status = (tomorrow_raw or {}).get("status")
@@ -270,7 +321,7 @@ def compute_snapshot(
             updated_on = None
 
     # Determine which schedule dict supplies slot events (handle emergency preservation)
-    slot_source_data = group_data
+    slot_source_data = effective_group_data
     if is_emergency:
         if not preserve_schedule_on_emergency:
             slot_source_data = {}
@@ -278,20 +329,17 @@ def compute_snapshot(
             not _parse_slots((today_raw or {}).get("slots"))
             and isinstance(last_good_group_data, dict)
         ):
-            cached_today = last_good_group_data.get("today")
-            cached_date_str = (
-                cached_today.get("date") if isinstance(cached_today, dict) else None
-            )
-            try:
-                cached_is_today = (
-                    cached_date_str is not None
-                    and datetime.fromisoformat(str(cached_date_str)).date()
-                    == now_ua.date()
-                )
-            except ValueError:
-                cached_is_today = False
-            if cached_is_today:
-                slot_source_data = last_good_group_data
+            matched_block = None
+            for candidate_key in ("today", "tomorrow"):
+                candidate = last_good_group_data.get(candidate_key)
+                if (
+                    isinstance(candidate, dict)
+                    and _extract_block_date(candidate) == local_today
+                ):
+                    matched_block = candidate
+                    break
+            if matched_block is not None:
+                slot_source_data = {"today": matched_block, "tomorrow": tomorrow_raw}
 
     today_slot_block = (
         slot_source_data.get("today")
@@ -419,6 +467,8 @@ def compute_snapshot(
         minutes_to_outage=minutes_to_outage,
         minutes_to_connectivity=minutes_to_connectivity,
         schedule_updated_on=updated_on,
+        today_date=resolved_today_date,
+        tomorrow_date=resolved_tomorrow_date,
         current_planned_event=current_planned,
         current_probable_event=current_probable,
         planned_events=planned_events,
