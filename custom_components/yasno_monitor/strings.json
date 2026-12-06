@@ -212,6 +212,14 @@
       "recheck_address": {
         "name": "Recheck address & queue"
       }
+    },
+    "image": {
+      "schedule_today_image": {
+        "name": "Schedule image today"
+      },
+      "schedule_tomorrow_image": {
+        "name": "Schedule image tomorrow"
+      }
     }
   }
 }

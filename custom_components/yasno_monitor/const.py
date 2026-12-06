@@ -51,6 +51,9 @@ REQUEST_TIMEOUT_SECONDS: Final = 20
 # Events
 EVENT_GROUP_CHANGED: Final = "yasno_monitor_group_changed"
 
+# Services
+SERVICE_EXPORT_SCHEDULE_IMAGE: Final = "export_schedule_image"
+
 # API Endpoints
 BASE_API_URL: Final = "https://app.yasno.ua/api/blackout-service/public/shutdowns"
 REGIONS_ENDPOINT: Final = f"{BASE_API_URL}/addresses/v2/regions"
@@ -72,6 +75,7 @@ API_STATUS_EMERGENCY_SHUTDOWNS: Final = "EmergencyShutdowns"
 # API Event types
 EVENT_DEFINITE: Final = "Definite"
 EVENT_NOT_PLANNED: Final = "NotPlanned"
+EVENT_POSSIBLE: Final = "Possible"
 
 # Sensor states
 STATE_ELECTRICITY_NORMAL: Final = "normal"

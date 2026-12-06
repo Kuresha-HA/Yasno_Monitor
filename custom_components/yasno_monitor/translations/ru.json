@@ -212,6 +212,14 @@
       "recheck_address": {
         "name": "Проверить адрес и очередь"
       }
+    },
+    "image": {
+      "schedule_today_image": {
+        "name": "График картинкой на сегодня"
+      },
+      "schedule_tomorrow_image": {
+        "name": "График картинкой на завтра"
+      }
     }
   }
 }

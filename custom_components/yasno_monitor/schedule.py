@@ -10,6 +10,7 @@ from .const import (
     API_STATUS_EMERGENCY_SHUTDOWNS,
     API_TO_DAY_STATUS,
     EVENT_DEFINITE,
+    EVENT_NOT_PLANNED,
     STATE_ELECTRICITY_EMERGENCY,
     STATE_ELECTRICITY_NO_OUTAGES,
     STATE_ELECTRICITY_NORMAL,
@@ -68,7 +69,7 @@ def _parse_slots(raw_slots: list[dict[str, Any]] | None) -> list[OutageSlot]:
 
 
 def _slots_to_half_hours(slots: list[OutageSlot]) -> list[str]:
-    """Build 48 half-hour power status flags ('on'/'off') matching Kyiv day slots."""
+    """Build 48 half-hour power status flags ('on'/'off'/'possible') matching Kyiv day slots."""
     if not slots:
         return []
     half_hours = ["on"] * 48
@@ -78,6 +79,44 @@ def _slots_to_half_hours(slots: list[OutageSlot]) -> list[str]:
             if slot.start_min <= midpoint < slot.end_min:
                 if slot.slot_type == EVENT_DEFINITE:
                     half_hours[idx] = "off"
+                elif slot.slot_type == EVENT_NOT_PLANNED:
+                    half_hours[idx] = "on"
+                else:
+                    half_hours[idx] = "possible"
+                break
+    return half_hours
+
+
+def build_probable_half_hours(
+    probable_raw: dict[str, Any] | None,
+    region_id: int,
+    provider_id: int,
+    group: str,
+    target_date: date,
+) -> list[str]:
+    """Build 48 half-hour gray-zone flags ('on'/'possible') from weekly probable outages."""
+    if not isinstance(probable_raw, dict):
+        return []
+    slots_by_wd = (
+        probable_raw.get(str(region_id), {})
+        .get("dsos", {})
+        .get(str(provider_id), {})
+        .get("groups", {})
+        .get(group, {})
+        .get("slots", {})
+    )
+    if not isinstance(slots_by_wd, dict):
+        return []
+    wd_slots = _parse_slots(slots_by_wd.get(str(target_date.weekday())))
+    if not wd_slots:
+        return []
+    half_hours = ["on"] * 48
+    for idx in range(48):
+        midpoint = idx * 30 + 15
+        for slot in wd_slots:
+            if slot.start_min <= midpoint < slot.end_min:
+                if slot.slot_type != EVENT_NOT_PLANNED:
+                    half_hours[idx] = "possible"
                 break
     return half_hours
 

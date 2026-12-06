@@ -163,6 +163,11 @@ class YasnoMonitorCoordinator(DataUpdateCoordinator[ScheduleSnapshot]):
     def notify_group_change(self) -> bool:
         return bool(self.config_entry.options.get(CONF_NOTIFY_GROUP_CHANGE, True))
 
+    @property
+    def probable_raw(self) -> dict[str, Any] | None:
+        """Return cached weekly probable-outages payload if available."""
+        return self._probable_raw
+
     async def async_recheck_address_now(self) -> None:
         """Force immediate address/group verification and schedule refresh."""
         self._force_address_check = True
