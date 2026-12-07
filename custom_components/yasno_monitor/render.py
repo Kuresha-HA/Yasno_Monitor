@@ -53,7 +53,7 @@ _GRAY_BORDER = (209, 213, 219, 255)     # #D1D5DB
 _GRAY_TEXT = (55, 65, 81, 255)          # #374151
 _GRAY_ICON = (107, 114, 128, 255)       # #6B7280
 _YELLOW_BOLT = (245, 158, 11, 255)      # #F59E0B
-_BLUE_CURRENT = (37, 99, 235, 255)      # #2563EB
+_CURRENT_RING = (249, 115, 22, 255)    # #F97316
 
 _TILE_STYLE_NORMAL: dict[str, dict[str, Any]] = {
     STATE_ON: {
@@ -585,10 +585,16 @@ def render_schedule_png(
 
         if is_today and current_hour is not None and hour == current_hour:
             draw.rounded_rectangle(
-                [tx - 2, ty - 2, tx + tile_w + 2, ty + tile_h + 2],
-                radius=tile_radius + 1,
-                outline=_BLUE_CURRENT,
-                width=5,
+                [tx, ty, tx + tile_w, ty + tile_h],
+                radius=tile_radius,
+                outline=_BG_CARD,
+                width=3,
+            )
+            draw.rounded_rectangle(
+                [tx - 5, ty - 5, tx + tile_w + 5, ty + tile_h + 5],
+                radius=tile_radius + 4,
+                outline=_CURRENT_RING,
+                width=6,
             )
 
     # Divider above 2x2 legend
@@ -607,8 +613,8 @@ def render_schedule_png(
         c1_txt,
         strings["legend_current"],
         f_legend,
-        outline=_BLUE_CURRENT,
-        outline_width=3,
+        outline=_CURRENT_RING,
+        outline_width=4,
     )
 
     if is_emergency and has_preserved_emergency:
