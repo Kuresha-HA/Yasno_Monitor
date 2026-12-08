@@ -87,7 +87,7 @@ def build_schedule_image_meta(
     if snap.schedule_updated_on is not None:
         upd_ua = to_ua_time(snap.schedule_updated_on)
         updated_on_iso = upd_ua.isoformat()
-        updated_text = upd_ua.strftime("%H:%M")
+        updated_text = upd_ua.strftime("%H:%M %d.%m.%Y")
 
     slots_text = ", ".join(slots) if slots else None
     schedule_signature = (

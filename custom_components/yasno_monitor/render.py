@@ -139,6 +139,7 @@ _RENDER_STRINGS: dict[str, dict[str, Any]] = {
         "footer_emergency_preserved": "Графік не діє! {slots}",
         "footer_emergency_preserved_no_slots": "Графік не діє — показаний останній",
         "footer_hours": "{hours} год",
+        "updated_footer": "Графік оновлено о {updated}",
     },
     "ru": {
         "header": "График • {day}, {date}",
@@ -161,6 +162,7 @@ _RENDER_STRINGS: dict[str, dict[str, Any]] = {
         "footer_emergency_preserved": "График не действует! {slots}",
         "footer_emergency_preserved_no_slots": "График не действует — показан последний",
         "footer_hours": "{hours} ч",
+        "updated_footer": "График обновлён в {updated}",
     },
     "en": {
         "header": "Schedule • {day}, {date}",
@@ -183,20 +185,35 @@ _RENDER_STRINGS: dict[str, dict[str, Any]] = {
         "footer_emergency_preserved": "Suspended! {slots}",
         "footer_emergency_preserved_no_slots": "Schedule suspended — showing last",
         "footer_hours": "{hours} h",
+        "updated_footer": "Schedule updated at {updated}",
     },
 }
 
 
-def _find_font_path(bold: bool) -> str | None:
+def _find_font_path(bold: bool, italic: bool = False) -> str | None:
     """Locate a Cyrillic-capable TrueType font across HA Linux/Alpine and Windows."""
     here = Path(__file__).resolve().parent
-    local_candidates = (
-        [here / "fonts" / "DejaVuSans-Bold.ttf", here / "fonts" / "Roboto-Bold.ttf"]
-        if bold
-        else [here / "fonts" / "DejaVuSans.ttf", here / "fonts" / "Roboto-Regular.ttf"]
-    )
-    system_candidates = (
-        [
+    if italic:
+        local_candidates = [
+            here / "fonts" / "Roboto-Italic.ttf",
+            here / "fonts" / "DejaVuSans-Oblique.ttf",
+            here / "fonts" / "Roboto-Regular.ttf",
+        ]
+        system_candidates = [
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf"),
+            Path("/usr/share/fonts/dejavu/DejaVuSans-Oblique.ttf"),
+            Path("/usr/share/fonts/ttf-dejavu/DejaVuSans-Oblique.ttf"),
+            Path("/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf"),
+            Path("/usr/share/fonts/noto/NotoSans-Italic.ttf"),
+            Path("C:/Windows/Fonts/segoeuii.ttf"),
+            Path("C:/Windows/Fonts/ariali.ttf"),
+        ]
+    elif bold:
+        local_candidates = [
+            here / "fonts" / "DejaVuSans-Bold.ttf",
+            here / "fonts" / "Roboto-Bold.ttf",
+        ]
+        system_candidates = [
             Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
             Path("/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"),
             Path("/usr/share/fonts/ttf-dejavu/DejaVuSans-Bold.ttf"),
@@ -205,8 +222,12 @@ def _find_font_path(bold: bool) -> str | None:
             Path("C:/Windows/Fonts/segoeuib.ttf"),
             Path("C:/Windows/Fonts/arialbd.ttf"),
         ]
-        if bold
-        else [
+    else:
+        local_candidates = [
+            here / "fonts" / "DejaVuSans.ttf",
+            here / "fonts" / "Roboto-Regular.ttf",
+        ]
+        system_candidates = [
             Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
             Path("/usr/share/fonts/dejavu/DejaVuSans.ttf"),
             Path("/usr/share/fonts/ttf-dejavu/DejaVuSans.ttf"),
@@ -215,16 +236,20 @@ def _find_font_path(bold: bool) -> str | None:
             Path("C:/Windows/Fonts/segoeui.ttf"),
             Path("C:/Windows/Fonts/arial.ttf"),
         ]
-    )
     for path in [*local_candidates, *system_candidates]:
         if path.is_file():
             return str(path)
     return None
 
 
-def _load_font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def _load_font(
+    size: int,
+    *,
+    bold: bool = False,
+    italic: bool = False,
+) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     """Load a scalable TrueType font with fallback to Pillow's built-in font."""
-    path = _find_font_path(bold)
+    path = _find_font_path(bold, italic=italic)
     if path is not None:
         try:
             return ImageFont.truetype(path, size=size)
@@ -415,7 +440,7 @@ def render_schedule_png(
     palette = _TILE_STYLE_EMERGENCY if is_emergency else _TILE_STYLE_NORMAL
     split_border = _EMERG_ON_BORDER if is_emergency else _BORDER_SPLIT
 
-    width, height = 740, 972
+    width, height = 740, 1006
     img = Image.new("RGBA", (width, height), _BG_CARD)
     draw = ImageDraw.Draw(img)
 
@@ -734,6 +759,17 @@ def render_schedule_png(
         fill=pill_txt,
         anchor="mm",
     )
+
+    if updated_text:
+        upd_str = strings["updated_footer"].format(updated=updated_text)
+        f_upd = _load_font(22, italic=True)
+        draw.text(
+            (cx + 4, 980),
+            upd_str,
+            font=f_upd,
+            fill=_GRAY_ICON,
+            anchor="lm",
+        )
 
     buf = BytesIO()
     img.convert("RGB").save(buf, format="PNG", optimize=True)
